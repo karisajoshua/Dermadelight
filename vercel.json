@@ -39,6 +39,10 @@
     {
       "source": "/collections/beard-care",
       "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
     }
   ]
 }

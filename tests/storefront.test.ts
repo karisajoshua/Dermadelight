@@ -4,8 +4,9 @@ import { FEATURED_IDS, pathFromPage, pageFromPath } from '../src/routes.ts';
 import { products, formatPrice } from '../src/catalog.ts';
 
 test('collection pages link to unique routes and support deep links',()=>{
-  for(const page of ['Adults','Kids','Beard Care','All','Home'] as const) assert.equal(pageFromPath(pathFromPage(page)),page);
+  for(const page of ['Adults','Kids','Beard Care','All','Home','About'] as const) assert.equal(pageFromPath(pathFromPage(page)),page);
   assert.equal(pageFromPath('/collections/kids/'),'Kids');
+  assert.equal(pathFromPage('About'),'/about');
   assert.equal(pageFromPath('/collections/beard-care'),'Beard Care');
 });
 test('home features four products; the retail catalogue uses KES prices',()=>{
