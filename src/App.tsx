@@ -7,6 +7,12 @@ import { useCatalog } from './useCatalog';
 import Account from './Account';
 
 type Cart = Record<string, number>;
+const heroSlides = [
+  { label: 'Family care', path: homeAssets.hero },
+  { label: 'Adults skincare', path: 'home/hero-adults.webp' },
+  { label: 'Kids skincare', path: 'home/hero-kids.webp' },
+  { label: 'Beard care', path: homeAssets.beard },
+];
 const CART_KEY = 'dermadelight-cart-v1';
 function initialCart(): Cart {
   try {
@@ -21,6 +27,7 @@ function ProductArt({ product }: { product: Product }) {
 }
 export default function App() {
   const products = useCatalog();
+  const [heroSlide, setHeroSlide] = useState(0);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cart, setCart] = useState<Cart>(initialCart);
   const [cartOpen, setCartOpen] = useState(false);
@@ -65,7 +72,7 @@ export default function App() {
     </header>
     {searchOpen && <div className="searchbar"><label htmlFor="product-search">Find your delight</label><input id="product-search" autoFocus placeholder="Search facial care, kids, beard care..." value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>{setSearch('');setSearchOpen(false)}} aria-label="Close search"><X size={18}/></button></div>}
     <main id="top">
-      <section className="hero reference-hero"><AssetBackground className="hero-photo" path={homeAssets.hero} /><div className="hero-copy"><div className="eyebrow">DERMA DELIGHT · SKIN & BEARD CARE</div><h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1><p>Premium skincare for healthy, confident and radiant skin for the whole family.</p><button className="btn primary" onClick={()=>shop('All')}>Shop the Collection <ArrowRight size={17}/></button></div></section>
+      <section className="hero reference-hero"><AssetBackground key={heroSlide} className="hero-photo" path={heroSlides[heroSlide].path} /><div className="hero-copy"><div className="eyebrow">DERMA DELIGHT · SKIN & BEARD CARE</div><h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1><p>Premium skincare for healthy, confident and radiant skin for the whole family.</p><button className="btn primary" onClick={()=>shop('All')}>Shop the Collection <ArrowRight size={17}/></button><div className="hero-slides" role="group" aria-label="Homepage images">{heroSlides.map((slide, index) => <button key={slide.path} type="button" aria-label={slide.label} aria-pressed={heroSlide === index} onClick={() => setHeroSlide(index)}>{index + 1}</button>)}</div></div></section>
       <section className="collections reference-collections" id="collections"><div className="collection-grid"><article className="collection-card adults"><AssetBackground className="collection-photo" path={homeAssets.adults} /><div className="collection-copy"><h3>Adults<br/>Skincare</h3><p>Nourish · Hydrate · Care</p><button onClick={()=>shop('Adults')}>Shop Adults <ArrowRight size={17}/></button></div></article><article className="collection-card kids"><AssetBackground className="collection-photo" path={homeAssets.kids} /><div className="collection-copy"><h3>Kids<br/>Skincare</h3><p>Gentle · Everyday · Joyful</p><button onClick={()=>shop('Kids')}>Shop Kids <ArrowRight size={17}/></button></div></article><article className="collection-card beard"><AssetBackground className="collection-photo" path={homeAssets.beard} /><div className="collection-copy"><h3>Beard<br/>Care</h3><p>Cleanse · Condition · Style</p><button onClick={()=>shop('Beard Care')}>Shop Beard Care <ArrowRight size={17}/></button></div></article></div></section>
       <section className="values reference-values"><div><Leaf/><div><h3>Thoughtful Quality</h3><p>Carefully considered everyday essentials</p></div></div><div><ShieldCheck/><div><h3>For the Family</h3><p>Dedicated care for adults and kids</p></div></div><div><FlaskConical/><div><h3>Science-Inspired</h3><p>Developed with licensed manufacturers</p></div></div><div><MapPinned/><div><h3>Proudly Kenyan</h3><p>Rooted in Ruiru, Kenya</p></div></div></section>
       <section className="story reference-story" id="story"><AssetBackground className="story-art" path={homeAssets.story} label="Derma Delight skincare collection"><span className="story-image-caption">DERMA DELIGHT · EVERYDAY CARE</span></AssetBackground><div className="story-content"><span className="eyebrow">GET TO KNOW US</span><h2>Our <em>Story</em></h2><p>Derma Delight brings together thoughtful skincare and everyday care. Our range is designed around the routines of adults, kids and the modern bearded man.</p><p>We work with licensed manufacturers to develop our products for the Kenyan market.</p><a href="mailto:info@dermadelight.co.ke" className="btn primary">Learn More <ArrowRight size={16}/></a></div></section>

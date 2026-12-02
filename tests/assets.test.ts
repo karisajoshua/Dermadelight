@@ -28,3 +28,13 @@ test('bundled storefront WebP images use direct website paths with or without Su
   assert.deepEqual(imageCandidates('products/beard-care/beard-oil.webp', 'https://example.supabase.co'),
     ['/images/products/beard-care/beard-oil.webp']);
 });
+
+
+test('packaging-aligned labels match the individual kids images and use local URLs', async () => {
+  const { packagingProducts } = await import('../src/catalog.ts');
+  const kids = packagingProducts.get('kids-cream');
+  assert.equal(kids?.name, 'Kids Nourishing Hair Cream');
+  assert.equal(kids?.size, '250 g');
+  assert.deepEqual(imageCandidates(kids?.image ?? '', 'https://example.supabase.co'),
+    ['/images/products/kids/kids-nourishing-hair-cream.webp']);
+});

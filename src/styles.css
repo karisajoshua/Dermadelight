@@ -30,3 +30,5 @@ body{background:var(--dd-cream)}.announcement{background:#790e2a;color:#fff;min-
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 @media(max-width:760px){.filters{flex-wrap:wrap}}
 @media(max-width:420px){.header{padding:0 16px}.header .brand{font-size:16px;gap:7px}.header .brand-mark{font-size:32px}.header .brand small{letter-spacing:1.2px}.header .brand-logo{max-width:150px}.header .header-actions{gap:4px}}
+
+.hero-slides{display:flex;gap:8px;margin-top:20px}.hero-slides button{width:36px;height:36px;border:1px solid #790e2a;border-radius:50%;background:#fff5e9;color:#790e2a;font-weight:700}.hero-slides button[aria-pressed=true]{background:#790e2a;color:white}
