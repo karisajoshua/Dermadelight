@@ -1,5 +1,5 @@
 export type Collection = 'Adults' | 'Kids' | 'Beard Care';
-export type Product = { id: string; name: string; collection: Collection; size: string; description: string; image?: string; priceKes?: number; };
+export type Product = { id: string; name: string; collection: Collection; size: string; description: string; image?: string; priceKes?: number; stockQuantity?: number; };
 // Provisional catalogue: names/sizes and descriptions must be approved before launch.
 // Asset paths resolve automatically when matching WebP files are uploaded.
 export const products: Product[] = [

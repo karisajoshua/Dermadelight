@@ -5,6 +5,7 @@ import { AssetImage, AssetBackground, homeAssets } from './assets';
 import { supabase } from './supabase';
 import { useCatalog } from './useCatalog';
 import Account from './Account';
+import { Checkout, Orders, StoreAdmin, StoreDialog, useStoreAccess } from './Commerce';
 
 type Cart = Record<string, number>;
 const heroSlides = [
@@ -26,7 +27,11 @@ function ProductArt({ product }: { product: Product }) {
   </div>;
 }
 export default function App() {
-  const products = useCatalog();
+  const [catalogueVersion, setCatalogueVersion] = useState(0);
+  const products = useCatalog(catalogueVersion);
+  const access = useStoreAccess();
+  const [commerceView, setCommerceView] = useState<'checkout'|'orders'|'admin'|null>(null);
+  const [recentOrder, setRecentOrder] = useState<string>();
   const [heroSlide, setHeroSlide] = useState(0);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cart, setCart] = useState<Cart>(initialCart);
@@ -39,15 +44,15 @@ export default function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* Bag remains usable when browser storage is unavailable. */ } }, [cart]);
   useEffect(() => {
-    if (!selected && !cartOpen && !accountOpen) return;
+    if (!selected && !cartOpen && !accountOpen && !commerceView) return;
     const previous = document.activeElement as HTMLElement | null;
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const dialog = document.querySelector<HTMLElement>('[role=dialog]');
-    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]') || []);
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, textarea, a[href]') || []);
     focusables()[0]?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setSelected(null); setCartOpen(false); setAccountOpen(false); }
+      if (event.key === 'Escape') { setSelected(null); setCartOpen(false); setAccountOpen(false); if (commerceView !== 'checkout') setCommerceView(null); }
       if (event.key !== 'Tab') return;
       const items = focusables();
       const first = items[0], last = items[items.length - 1];
@@ -56,13 +61,14 @@ export default function App() {
     };
     document.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
-  }, [selected, cartOpen, accountOpen]);
-  const visible = useMemo(() => products.filter(p => (collection === 'All' || p.collection === collection) && (p.name + ' ' + p.collection).toLowerCase().includes(search.toLowerCase())), [collection, search]);
+  }, [selected, cartOpen, accountOpen, commerceView]);
+  const visible = useMemo(() => products.filter(p => (collection === 'All' || p.collection === collection) && (p.name + ' ' + p.collection).toLowerCase().includes(search.toLowerCase())), [products, collection, search]);
   const cartItems = products.filter(p => cart[p.id]);
   const cartCount = cartItems.reduce((sum, product) => sum + cart[product.id], 0);
   const subtotal = cartItems.every(p => p.priceKes !== undefined) ? cartItems.reduce((sum,p) => sum + (p.priceKes || 0) * cart[p.id],0) : null;
-  const add = (p: Product) => { setCart(prev => ({...prev,[p.id]:Math.min(99,(prev[p.id] || 0)+1)})); setNotice(`${p.name} added to your bag`); window.setTimeout(() => setNotice(''),2600); };
-  const adjust = (id: string, change: number) => setCart(prev => { const next = {...prev}; next[id] = Math.max(0,Math.min(99,(next[id] || 0)+change)); if (!next[id]) delete next[id]; return next; });
+  const canCheckout = access.open && subtotal !== null && subtotal > 0 && cartItems.length <= 20 && cartItems.every(p => (p.priceKes ?? 0) > 0 && cart[p.id] <= Math.min(20, p.stockQuantity ?? 0));
+  const add = (p: Product) => { setCart(prev => ({...prev,[p.id]:Math.min(20,(prev[p.id] || 0)+1)})); setNotice(`${p.name} added to your bag`); window.setTimeout(() => setNotice(''),2600); };
+  const adjust = (id: string, change: number) => setCart(prev => { const next = {...prev}; next[id] = Math.max(0,Math.min(20,(next[id] || 0)+change)); if (!next[id]) delete next[id]; return next; });
   const shop = (filter: 'All' | Collection) => { setCollection(filter); setMobileOpen(false); document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}); };
   return <div>
     <div className="announcement"><Truck size={14}/> Derma Delight Kenya <span className="announcement-separator">|</span> Thoughtful care for the whole family <span className="announcement-separator">|</span> Science for Radiant Skin</div>
@@ -79,10 +85,15 @@ export default function App() {
       <section className="section products-section" id="shop"><div className="section-intro"><span className="eyebrow">EXPLORE OUR COLLECTION</span><h2>Featured <em>Products</em></h2><p>Explore our everyday essentials. Final product imagery and prices will be added before launch.</p></div><div className="filters" role="group" aria-label="Filter products">{(['All','Adults','Kids','Beard Care'] as const).map(item=><button key={item} className={collection===item?'active':''} onClick={()=>setCollection(item)}>{item === 'All' ? 'Shop All' : item}</button>)}</div><div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><button className="product-image-button" onClick={()=>setSelected(p)} aria-label={`View ${p.name}`}><ProductArt product={p}/></button><div className="product-details"><span className="product-category">{p.collection} Collection</span><button className="product-title" onClick={()=>setSelected(p)}>{p.name}</button><span className="product-size">{p.size}</span><div className="product-bottom"><span className="price">{formatPrice(p.priceKes)}</span><button className="add-button" onClick={()=>add(p)} aria-label={`Add ${p.name} to bag`}><Plus size={20}/></button></div></div></article>)}</div>{visible.length===0 && <p className="empty">No products match your search.</p>}</section>
       <section className="closing"><span className="eyebrow">DERMA DELIGHT</span><h2>Every day deserves<br/><em>a little delight.</em></h2><button className="btn light" onClick={()=>shop('All')}>Discover Our Products <ArrowRight size={17}/></button></section>
     </main>
-    <footer id="contact"><div className="footer-grid"><div><div className="footer-brand">Derma <em>Delight</em></div><p>Science for Radiant Skin.<br/>Thoughtful everyday care for your family.</p></div><div><h4>Explore</h4><button onClick={()=>shop('All')}>Shop All</button><button onClick={()=>shop('Adults')}>Adults</button><button onClick={()=>shop('Kids')}>Kids</button><button onClick={()=>shop('Beard Care')}>Beard Care</button></div><div><h4>Company</h4><a href="#story">Our Story</a><a href="mailto:info@dermadelight.co.ke">Email Us</a></div><div><h4>Contact</h4><a href="tel:+254720815270">+254 720 815 270</a><a href="mailto:info@dermadelight.co.ke">info@dermadelight.co.ke</a><span>Ruiru, Kenya</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Derma Delight. All rights reserved.</span><span>Pre-launch preview · Checkout unavailable</span></div></footer>
-    {accountOpen && <Account close={() => setAccountOpen(false)} />}
+    <footer id="contact"><div className="footer-grid"><div><div className="footer-brand">Derma <em>Delight</em></div><p>Science for Radiant Skin.<br/>Thoughtful everyday care for your family.</p></div><div><h4>Explore</h4><button onClick={()=>shop('All')}>Shop All</button><button onClick={()=>shop('Adults')}>Adults</button><button onClick={()=>shop('Kids')}>Kids</button><button onClick={()=>shop('Beard Care')}>Beard Care</button></div><div><h4>Company</h4><a href="#story">Our Story</a><a href="mailto:info@dermadelight.co.ke">Email Us</a></div><div><h4>Contact</h4><a href="tel:+254720815270">+254 720 815 270</a><a href="mailto:info@dermadelight.co.ke">info@dermadelight.co.ke</a><span>Ruiru, Kenya</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Derma Delight. All rights reserved.</span><span>{access.open ? 'Kenya orders · Pickup or delivery quote' : 'Pre-launch preview · Checkout unavailable'}</span></div></footer>
+    {accountOpen && <Account close={() => setAccountOpen(false)} orders={() => {setAccountOpen(false);setRecentOrder(undefined);setCommerceView('orders');}}
+      admin={access.admin ? () => {setAccountOpen(false);setCommerceView('admin');} : undefined}/>}
+    {commerceView==='checkout' && access.user && canCheckout && subtotal!==null && <Checkout cart={cart} products={cartItems} subtotal={subtotal}
+      close={()=>setCommerceView(null)} placed={id=>{setCart({});setRecentOrder(id);setCommerceView('orders');setCatalogueVersion(n=>n+1);}}/>}
+    {commerceView==='orders' && access.user && <StoreDialog title="My orders" close={()=>setCommerceView(null)}><Orders user={access.user} recent={recentOrder}/></StoreDialog>}
+    {commerceView==='admin' && access.user && access.admin && <StoreAdmin user={access.user} close={()=>setCommerceView(null)} saved={()=>setCatalogueVersion(n=>n+1)}/>}
     {notice && <div className="toast" role="status">{notice}</div>}
     {selected && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}><section className="product-modal" role="dialog" aria-modal="true" aria-label={selected.name}><button className="close" onClick={()=>setSelected(null)} aria-label="Close"><X/></button><ProductArt product={selected}/><div><span className="eyebrow">{selected.collection} COLLECTION</span><h2>{selected.name}</h2><p>{selected.size}</p><p>{selected.description}</p><strong>{formatPrice(selected.priceKes)}</strong><button className="btn primary" onClick={()=>{add(selected);setSelected(null);setCartOpen(true)}}>Add to Bag <ShoppingBag size={17}/></button></div></section></div>}
-    {cartOpen && <div className="overlay cart-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false)}}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag"><div className="drawer-head"><h2>Your Bag <span>({cartCount})</span></h2><button onClick={()=>setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartItems.length===0 ? <div className="cart-empty"><ShoppingBag size={44}/><p>Your bag is waiting for a little delight.</p><button className="btn primary" onClick={()=>{setCartOpen(false);shop('All')}}>Browse Products</button></div> : <><div className="cart-lines">{cartItems.map(p=><div className="cart-line" key={p.id}><ProductArt product={p}/><div><strong>{p.name}</strong><small>{p.size} · {formatPrice(p.priceKes)}</small><div className="quantity"><button aria-label={`Remove one ${p.name}`} onClick={()=>adjust(p.id,-1)}><Minus size={14}/></button><span>{cart[p.id]}</span><button aria-label={`Add one ${p.name}`} onClick={()=>adjust(p.id,1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><p>Subtotal <strong>{subtotal === null ? 'Pending product prices' : formatPrice(subtotal)}</strong></p><p className="cart-warning">This is a pre-launch preview. Online checkout is not yet available.</p><button className="btn primary" disabled>Checkout Coming Soon</button></div></>}</aside></div>}
+    {cartOpen && <div className="overlay cart-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false)}}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag"><div className="drawer-head"><h2>Your Bag <span>({cartCount})</span></h2><button onClick={()=>setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartItems.length===0 ? <div className="cart-empty"><ShoppingBag size={44}/><p>Your bag is waiting for a little delight.</p><button className="btn primary" onClick={()=>{setCartOpen(false);shop('All')}}>Browse Products</button></div> : <><div className="cart-lines">{cartItems.map(p=><div className="cart-line" key={p.id}><ProductArt product={p}/><div><strong>{p.name}</strong><small>{p.size} · {formatPrice(p.priceKes)}</small><div className="quantity"><button aria-label={`Remove one ${p.name}`} onClick={()=>adjust(p.id,-1)}><Minus size={14}/></button><span>{cart[p.id]}</span><button aria-label={`Add one ${p.name}`} onClick={()=>adjust(p.id,1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><p>Subtotal <strong>{subtotal === null ? 'Pending product prices' : formatPrice(subtotal)}</strong></p><p className="cart-warning">{!access.open ? 'Checkout is not open yet.' : canCheckout ? 'Confirm pickup or request a delivery quote. No payment is taken online.' : 'Check price and stock for the items in your bag.'}</p><button className="btn primary" disabled={!canCheckout} onClick={()=>{setCartOpen(false);if(access.user)setCommerceView('checkout');else setAccountOpen(true);}}>{!access.open?'Checkout coming soon':access.user?'Continue to checkout':'Sign in to order'}</button></div></>}</aside></div>}
   </div>;
 }

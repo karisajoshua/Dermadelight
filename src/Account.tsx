@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-export default function Account({ close }: { close: () => void }) {
+export default function Account({ close, orders, admin }: { close: () => void; orders: () => void; admin?: () => void }) {
   const [user, setUser] = useState<User | null>(null);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -34,7 +34,7 @@ export default function Account({ close }: { close: () => void }) {
     <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
       <button className="close" aria-label="Close account" onClick={close}><X /></button>
       <h2 id="account-title">Your Account</h2>
-      {user ? <><p>Signed in as {user.email}</p><button className="btn primary" disabled={busy} onClick={async () => {
+      {user ? <><p>Signed in as {user.email}</p><div className="store-actions"><button type="button" onClick={orders}>My orders</button>{admin && <button type="button" onClick={admin}>Manage store</button>}</div><button className="btn primary" disabled={busy} onClick={async () => {
         if (!supabase) return;
         setBusy(true);
         try { const { error } = await supabase.auth.signOut(); if (error) setMessage(error.message); }
