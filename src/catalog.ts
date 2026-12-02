@@ -1,17 +1,29 @@
 export type Collection = 'Adults' | 'Kids' | 'Beard Care';
 export type Product = { id: string; name: string; collection: Collection; size: string; description: string; image?: string; priceKes?: number; };
 // Provisional catalogue: names/sizes and descriptions must be approved before launch.
-// Product images should be placed in /public/products and mapped to image paths.
+// Asset paths resolve automatically when matching WebP files are uploaded.
 export const products: Product[] = [
-  { id:'adult-lotion', name:'Moisturising Body Lotion', collection:'Adults', size:'400 ml', description:'Everyday body care for your skin.' },
-  { id:'adult-wash', name:'Cleansing Body Wash', collection:'Adults', size:'400 ml', description:'A refreshing addition to your daily routine.' },
-  { id:'adult-cream', name:'Nourishing Body Cream', collection:'Adults', size:'250 g', description:'A comforting body-care essential.' },
-  { id:'kids-lotion', name:'Kids Body Lotion', collection:'Kids', size:'400 ml', description:'A little everyday care for little ones.' },
-  { id:'kids-shampoo', name:'Kids Hair Shampoo', collection:'Kids', size:'400 ml', description:'Made for kids’ haircare routines.' },
-  { id:'kids-cream', name:'Kids Body Cream', collection:'Kids', size:'250 g', description:'A gentle-feeling everyday ritual.' },
-  { id:'beard-oil', name:'Nourishing Beard Oil', collection:'Beard Care', size:'Size to be confirmed', description:'A grooming oil concept for softening and conditioning beard hair.' },
-  { id:'beard-wash', name:'Beard Wash', collection:'Beard Care', size:'Size to be confirmed', description:'A dedicated cleanser concept for beard care routines.' },
-  { id:'beard-balm', name:'Beard Balm', collection:'Beard Care', size:'Size to be confirmed', description:'A styling and conditioning balm concept for daily grooming.' },
-  { id:'beard-moisturiser', name:'Beard Moisturiser', collection:'Beard Care', size:'Size to be confirmed', description:'A moisturising care concept for the beard and underlying skin.' },
+  {"id":"gentle-facial-cleanser","name":"Gentle Facial Cleanser","collection":"Adults","size":"150 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/gentle-facial-cleanser.webp"},
+  {"id":"hydrating-facial-toner","name":"Hydrating Facial Toner","collection":"Adults","size":"150 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/hydrating-facial-toner.webp"},
+  {"id":"vitamin-c-serum","name":"Vitamin C Serum","collection":"Adults","size":"30 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/vitamin-c-serum.webp"},
+  {"id":"hyaluronic-acid-serum","name":"Hyaluronic Acid Serum","collection":"Adults","size":"30 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/hyaluronic-acid-serum.webp"},
+  {"id":"niacinamide-serum","name":"Niacinamide Serum","collection":"Adults","size":"30 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/niacinamide-serum.webp"},
+  {"id":"retinol-night-serum","name":"Retinol Night Serum","collection":"Adults","size":"30 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/retinol-night-serum.webp"},
+  {"id":"daily-facial-moisturiser","name":"Daily Facial Moisturiser","collection":"Adults","size":"50 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/daily-facial-moisturiser.webp"},
+  {"id":"nourishing-night-cream","name":"Nourishing Night Cream","collection":"Adults","size":"50 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/nourishing-night-cream.webp"},
+  {"id":"facial-exfoliating-scrub","name":"Facial Exfoliating Scrub","collection":"Adults","size":"100 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/facial-exfoliating-scrub.webp"},
+  {"id":"sunscreen-spf50","name":"Sunscreen SPF 50","collection":"Adults","size":"50 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/sunscreen-spf50.webp"},
+  {"id":"purifying-clay-mask","name":"Purifying Clay Mask","collection":"Adults","size":"100 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/purifying-clay-mask.webp"},
+  {"id":"hydrating-eye-cream","name":"Hydrating Eye Cream","collection":"Adults","size":"15 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/hydrating-eye-cream.webp"},
+  {"id":"micellar-cleansing-water","name":"Micellar Cleansing Water","collection":"Adults","size":"200 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/micellar-cleansing-water.webp"},
+  {"id":"nourishing-facial-oil","name":"Nourishing Facial Oil","collection":"Adults","size":"30 ml","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/nourishing-facial-oil.webp"},
+  {"id":"moisturising-lip-balm","name":"Moisturising Lip Balm","collection":"Adults","size":"10 g","description":"Facial care concept. Final formulation and claims pending approval.","image":"/images/products/adults/facial-care/moisturising-lip-balm.webp"},
+  { id:'kids-lotion', name:'Kids Body Lotion', collection:'Kids', size:'400 ml', description:'A little everyday care for little ones.', image:'/images/products/kids/kids-lotion.webp' },
+  { id:'kids-shampoo', name:'Kids Hair Shampoo', collection:'Kids', size:'400 ml', description:'Made for kids’ haircare routines.', image:'/images/products/kids/kids-shampoo.webp' },
+  { id:'kids-cream', name:'Kids Body Cream', collection:'Kids', size:'250 g', description:'A gentle-feeling everyday ritual.', image:'/images/products/kids/kids-cream.webp' },
+  { id:'beard-oil', name:'Nourishing Beard Oil', collection:'Beard Care', size:'Size to be confirmed', description:'A grooming oil concept for softening and conditioning beard hair.', image:'/images/products/beard-care/beard-oil.webp' },
+  { id:'beard-wash', name:'Beard Wash', collection:'Beard Care', size:'Size to be confirmed', description:'A dedicated cleanser concept for beard care routines.', image:'/images/products/beard-care/beard-wash.webp' },
+  { id:'beard-balm', name:'Beard Balm', collection:'Beard Care', size:'Size to be confirmed', description:'A styling and conditioning balm concept for daily grooming.', image:'/images/products/beard-care/beard-balm.webp' },
+  { id:'beard-moisturiser', name:'Beard Moisturiser', collection:'Beard Care', size:'Size to be confirmed', description:'A moisturising care concept for the beard and underlying skin.', image:'/images/products/beard-care/beard-moisturiser.webp' },
 ];
 export const formatPrice = (value?: number) => value === undefined ? 'Price coming soon' : new Intl.NumberFormat('en-KE',{style:'currency',currency:'KES',maximumFractionDigits:0}).format(value);

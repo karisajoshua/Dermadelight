@@ -18,20 +18,50 @@ The site uses background colours if these files are absent. Add the files before
 
 ## Individual product images
 
-Store product images under `public/images/products/` using these proposed names:
+Upload WebP files to the exact paths below. Product cards, details and cart automatically use them, with placeholders on missing images.
 
-- `adult-lotion.webp`
-- `adult-wash.webp`
-- `adult-cream.webp`
+### Adults facial care
+
+Folder: `public/images/products/adults/facial-care/`
+
+- `gentle-facial-cleanser.webp` — Gentle Facial Cleanser, 150 ml
+- `hydrating-facial-toner.webp` — Hydrating Facial Toner, 150 ml
+- `vitamin-c-serum.webp` — Vitamin C Serum, 30 ml
+- `hyaluronic-acid-serum.webp` — Hyaluronic Acid Serum, 30 ml
+- `niacinamide-serum.webp` — Niacinamide Serum, 30 ml
+- `retinol-night-serum.webp` — Retinol Night Serum, 30 ml
+- `daily-facial-moisturiser.webp` — Daily Facial Moisturiser, 50 g
+- `nourishing-night-cream.webp` — Nourishing Night Cream, 50 g
+- `facial-exfoliating-scrub.webp` — Facial Exfoliating Scrub, 100 g
+- `sunscreen-spf50.webp` — Sunscreen SPF 50, 50 ml
+- `purifying-clay-mask.webp` — Purifying Clay Mask, 100 g
+- `hydrating-eye-cream.webp` — Hydrating Eye Cream, 15 g
+- `micellar-cleansing-water.webp` — Micellar Cleansing Water, 200 ml
+- `nourishing-facial-oil.webp` — Nourishing Facial Oil, 30 ml
+- `moisturising-lip-balm.webp` — Moisturising Lip Balm, 10 g
+
+### Kids
+
+Folder: `public/images/products/kids/`
+
 - `kids-lotion.webp`
 - `kids-shampoo.webp`
 - `kids-cream.webp`
+
+### Beard care
+
+Folder: `public/images/products/beard-care/`
+
 - `beard-oil.webp`
 - `beard-wash.webp`
 - `beard-balm.webp`
 - `beard-moisturiser.webp`
 
-**Product image hookup:** in `src/catalog.ts`, add `image: '/images/products/adult-lotion.webp'` to the matching product entry after uploading that file. The product card, modal and cart will all reuse it. Do not add paths before files exist, or browsers will display broken images.
+### Branding
+
+Upload official logo to `public/images/branding/logo.webp`. A text logo remains as fallback.
+
+Catalogue sizes follow the agreed proposal, not the generated mockup labels. Reconcile eye cream, micellar water and lip balm sizes before publishing. All formulations, claims and trademark markings require approval.
 
 ## Image-generation guidance
 
