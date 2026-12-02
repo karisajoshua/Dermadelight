@@ -85,3 +85,7 @@ body{background:var(--dd-cream)}.announcement{background:#790e2a;color:#fff;min-
 .filters a.active{background:#790e2a;color:#fff;border-color:#790e2a}
 .products-section .section-intro h1{font-size:clamp(37px,6vw,62px);color:#790e2a;margin:.35em 0}
 .featured-all{display:flex;justify-content:center;margin-top:28px}
+
+.product-detail-modal{max-height:90vh;overflow:auto;align-items:start}.product-detail-modal .product-art{background:#fff}.product-information{min-width:0}.product-information h2{overflow-wrap:anywhere}.product-facts{font-size:14px;color:#72584f}.product-detail-price{display:block;margin:8px 0 14px}.product-accordions{margin:17px 0 0;border-top:1px solid #e4d5ca}.product-accordions details{border-bottom:1px solid #e4d5ca;padding:9px 0}.product-accordions summary{cursor:pointer;font-weight:700}.product-accordions p{margin:8px 0 0;font-size:14px;line-height:1.5}.product-accordions a{text-decoration:underline}
+
+.hero-keyboard-pause:not(:focus-visible){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.hero-keyboard-pause:focus-visible{position:absolute;right:16px;bottom:16px;z-index:3;padding:9px 13px;background:#fff5e9;color:#790e2a;border:1px solid #790e2a;border-radius:20px}

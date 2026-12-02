@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, FlaskConical, Leaf, MapPinned, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
-import { formatPrice, type Product } from './catalog';
+import { ArrowRight, FlaskConical, Leaf, MapPinned, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
+import { formatPrice, products as seedProducts, type Product } from './catalog';
 import { AssetImage, AssetBackground, homeAssets } from './assets';
 import { supabase } from './supabase';
 import { useCatalog } from './useCatalog';
 import Account from './Account';
+import { productDetails } from './product-details';
 import { pageFromPath, pathFromPage, displayPage, FEATURED_IDS, type StorePage } from './routes';
 import { Checkout, Orders, StoreAdmin, StoreDialog, useStoreAccess } from './Commerce';
 
@@ -44,7 +45,6 @@ function StoreHero({ browse }: { browse: () => void }) {
     const timer = window.setTimeout(() => setSlide(i => (i+1)%heroSlides.length), 5600);
     return () => window.clearTimeout(timer);
   }, [paused, hover, focus, reduceMotion, slide]);
-  const step = (offset:number) => setSlide(i => (i+offset+heroSlides.length)%heroSlides.length);
   return <section className="hero reference-hero split-hero" aria-label="Explore Derma Delight"
     onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true);}}
     onPointerLeave={()=>setHover(false)}
@@ -60,12 +60,9 @@ function StoreHero({ browse }: { browse: () => void }) {
         {heroSlides.map((item,i)=><AssetBackground key={item.path} path={item.path}
           className={`hero-photo hero-photo--${i} ${i===slide?'is-active':''}`}/>)}
       </div>
-      <div className="hero-controls" role="group" aria-label="Hero slideshow controls">
-        <button type="button" onClick={()=>step(-1)} aria-label="Previous image"><ChevronLeft size={17}/></button>
-        {!reduceMotion && <button type="button" onClick={()=>setPaused(x=>!x)} aria-label={paused?'Play slideshow':'Pause slideshow'}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>}
-        <button type="button" onClick={()=>step(1)} aria-label="Next image"><ChevronRight size={17}/></button>
-        <span className="hero-current" aria-live={paused || focus || reduceMotion ? 'polite' : 'off'}>{heroSlides[slide].label}</span>
-      </div>
+      {!reduceMotion && <button className="hero-keyboard-pause" type="button" onClick={()=>setPaused(p=>!p)}>
+        {paused ? 'Play slideshow' : 'Pause slideshow'}
+      </button>}
     </div>
   </section>;
 }
@@ -93,7 +90,7 @@ export default function App() {
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const dialog = document.querySelector<HTMLElement>('[role=dialog]');
-    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, textarea, a[href]') || []);
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, textarea, summary, a[href]') || []);
     focusables()[0]?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setSelected(null); setCartOpen(false); setAccountOpen(false); if (commerceView !== 'checkout') setCommerceView(null); }
@@ -171,7 +168,25 @@ export default function App() {
     {commerceView==='orders' && access.user && <StoreDialog title="My orders" close={()=>setCommerceView(null)}><Orders user={access.user} recent={recentOrder}/></StoreDialog>}
     {commerceView==='admin' && access.user && access.admin && <StoreAdmin user={access.user} close={()=>setCommerceView(null)} saved={()=>setCatalogueVersion(n=>n+1)}/>}
     {notice && <div className="toast" role="status">{notice}</div>}
-    {selected && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}><section className="product-modal" role="dialog" aria-modal="true" aria-label={selected.name}><button className="close" onClick={()=>setSelected(null)} aria-label="Close"><X/></button><ProductArt product={selected}/><div><span className="eyebrow">{selected.collection} COLLECTION</span><h2>{selected.name}</h2><p>{selected.size}</p><p>{selected.description}</p><strong>{formatPrice(selected.priceKes)}</strong><button className="btn primary" onClick={()=>{add(selected);setSelected(null);setCartOpen(true)}}>Add to Bag <ShoppingBag size={17}/></button></div></section></div>}
+    {selected && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}>
+      <section className="product-modal product-detail-modal" role="dialog" aria-modal="true" aria-label={selected.name}>
+        <button className="close" onClick={()=>setSelected(null)} aria-label="Close"><X/></button>
+        <ProductArt product={selected}/>
+        <div className="product-information">
+          <span className="eyebrow">{selected.collection} COLLECTION</span>
+          <h2>{selected.name}</h2>
+          <p className="product-facts">{selected.size}{productDetails[selected.id] && <> · {productDetails[selected.id][1]}</>}</p>
+          <p>{seedProducts.find(p=>p.id===selected.id)?.description===selected.description ? productDetails[selected.id]?.[0] ?? selected.description : selected.description}</p>
+          <strong className="product-detail-price">{formatPrice(selected.priceKes)}</strong>
+          <button className="btn primary" onClick={()=>{add(selected);setSelected(null);setCartOpen(true)}}>Add to Bag <ShoppingBag size={17}/></button>
+          <div className="product-accordions">
+            <details><summary>Ingredients</summary><p>The full ingredient list is not yet verified for this listing. Check the label on the pack or <a href="mailto:info@dermadelight.co.ke">ask Derma Delight</a> before use if you need to check an ingredient or allergen.</p></details>
+            <details><summary>How to use</summary><p>Follow the directions on the pack for where, how and how often to use this product. {selected.collection==='Kids'?'Check the manufacturer’s age guidance before using it on a child.':''}</p></details>
+            <details><summary>Warnings &amp; storage</summary><p>Check the package for any product-specific warnings, storage guidance and expiry details.</p></details>
+          </div>
+        </div>
+      </section>
+    </div>}
     {cartOpen && <div className="overlay cart-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false)}}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag"><div className="drawer-head"><h2>Your Bag <span>({cartCount})</span></h2><button onClick={()=>setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartItems.length===0 ? <div className="cart-empty"><ShoppingBag size={44}/><p>Your bag is waiting for a little delight.</p><button className="btn primary" onClick={()=>{setCartOpen(false);shop('All')}}>Browse Products</button></div> : <><div className="cart-lines">{cartItems.map(p=><div className="cart-line" key={p.id}><ProductArt product={p}/><div><strong>{p.name}</strong><small>{p.size} · {formatPrice(p.priceKes)}</small><div className="quantity"><button aria-label={`Remove one ${p.name}`} onClick={()=>adjust(p.id,-1)}><Minus size={14}/></button><span>{cart[p.id]}</span><button aria-label={`Add one ${p.name}`} onClick={()=>adjust(p.id,1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><p>Subtotal <strong>{subtotal === null ? 'Pending product prices' : formatPrice(subtotal)}</strong></p><p className="cart-warning">{!access.open ? 'Checkout is not open yet.' : canCheckout ? 'Confirm pickup or request a delivery quote. No payment is taken online.' : 'Check price and stock for the items in your bag.'}</p><button className="btn primary" disabled={!canCheckout} onClick={()=>{setCartOpen(false);if(access.user)setCommerceView('checkout');else setAccountOpen(true);}}>{!access.open?'Checkout coming soon':access.user?'Continue to checkout':'Sign in to order'}</button></div></>}</aside></div>}
   </div>;
 }
