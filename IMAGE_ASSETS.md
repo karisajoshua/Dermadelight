@@ -2,13 +2,13 @@
 
 Bucket: **dermadelight-assets** (public images; writes restricted to the project dashboard).
 
-The dedicated hosted project is pending account setup. No images have been generated or uploaded as part of this work.
+Verified WebP assets are bundled under `public/images/` and served from the storefront even when Supabase is configured. The remaining slots still use the configured bucket or local fallback.
 
 ## Upload rules
 
 Open the dedicated project → Storage → dermadelight-assets. Upload **inside** the folders below; do not create an extra `images/` or `public/` folder.
 
-Use lowercase names exactly as listed. PNG is shown because the existing product assets are PNG files. The site checks `.webp`, `.png`, `.jpg`, then `.jpeg` with the same filename stem. Keep only one version of each image to avoid accidentally showing an older WebP. Do not merely rename a PNG file to `.webp`; keep its actual format. No deployment is needed when adding or replacing images at an existing path.
+Use lowercase names exactly as listed. PNG is shown because the existing product assets are PNG files. The site checks `.webp`, `.png`, `.jpg`, then `.jpeg` with the same filename stem. Keep only one version of each image to avoid accidentally showing an older WebP. Do not merely rename a PNG file to `.webp`; keep its actual format. For a bucket-backed asset, no deployment is needed to replace an image at an existing path. Changes to bundled images require a Git deployment.
 
 Each file must be under 10 MB. Transparent or plain studio backgrounds suit product cards. All images are publicly accessible, so use this bucket for brand imagery only.
 
@@ -67,7 +67,7 @@ One product image is shared by all three views. Square images of 1200×1200 or l
 
 `https://<project-ref>.supabase.co/storage/v1/object/public/dermadelight-assets/<folder>/<filename>`
 
-The storefront automatically constructs these URLs from its configured project URL. Keep the existing filename stems even if the final product display names change. After replacing an image, allow for CDN caching and refresh the page. Missing assets retain the existing brand colours and product placeholders.
+For paths not bundled in the repository, the storefront constructs these URLs from its configured project URL. Keep the existing filename stems even if the final product display names change. After replacing an image, allow for CDN caching and refresh the page. Missing assets retain the existing brand colours and product placeholders.
 
 ## Content still requiring approval
 

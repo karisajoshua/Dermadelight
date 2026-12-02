@@ -13,7 +13,33 @@ export function assetUrl(path: string, projectUrl = ''): string {
   return `${base.origin}/storage/v1/object/public/${ASSET_BUCKET}/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+// Bundled assets are served from this build even when Supabase is configured.
+const bundledWebp = new Set([
+  'home/category-adults.webp',
+  'home/category-beard.webp',
+  'home/category-kids.webp',
+  'home/hero-family.webp',
+  'home/story-products.webp',
+  'products/adults/facial-care/daily-facial-moisturiser.webp',
+  'products/adults/facial-care/gentle-facial-cleanser.webp',
+  'products/adults/facial-care/hyaluronic-acid-serum.webp',
+  'products/adults/facial-care/hydrating-eye-cream.webp',
+  'products/adults/facial-care/hydrating-facial-toner.webp',
+  'products/adults/facial-care/moisturising-lip-balm.webp',
+  'products/adults/facial-care/niacinamide-serum.webp',
+  'products/adults/facial-care/nourishing-facial-oil.webp',
+  'products/adults/facial-care/nourishing-night-cream.webp',
+  'products/adults/facial-care/purifying-clay-mask.webp',
+  'products/adults/facial-care/retinol-night-serum.webp',
+  'products/adults/facial-care/vitamin-c-serum.webp',
+  'products/beard-care/beard-balm.webp',
+  'products/beard-care/beard-oil.webp',
+  'products/beard-care/beard-wash.webp',
+]);
+
 export function imageCandidates(path: string, projectUrl = ''): string[] {
+  const key = path.replace(/^\/images\//, '').replace(/^\/+/, '');
+  if (bundledWebp.has(key)) return [assetUrl(key)];
   return [path, ...['png', 'jpg', 'jpeg'].map(extension => path.replace(/\.webp$/, `.${extension}`))]
     .filter((value, index, all) => all.indexOf(value) === index)
     .map(value => assetUrl(value, projectUrl));

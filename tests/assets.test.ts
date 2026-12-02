@@ -19,3 +19,12 @@ test('manual PNG and JPEG uploads work with the same filename stem', () => {
   assert.deepEqual(imageCandidates('branding/logo.webp', 'https://example.supabase.co').map(value => value.split('/').pop()),
     ['logo.webp', 'logo.png', 'logo.jpg', 'logo.jpeg']);
 });
+
+
+test('bundled storefront WebP images use direct website paths with or without Supabase', () => {
+  assert.deepEqual(imageCandidates('/images/products/adults/facial-care/vitamin-c-serum.webp', 'https://example.supabase.co'),
+    ['/images/products/adults/facial-care/vitamin-c-serum.webp']);
+  assert.deepEqual(imageCandidates('home/hero-family.webp'), ['/images/home/hero-family.webp']);
+  assert.deepEqual(imageCandidates('products/beard-care/beard-oil.webp', 'https://example.supabase.co'),
+    ['/images/products/beard-care/beard-oil.webp']);
+});
