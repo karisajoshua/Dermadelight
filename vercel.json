@@ -22,5 +22,23 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/shop",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/collections/adults",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/collections/kids",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/collections/beard-care",
+      "destination": "/index.html"
+    }
   ]
 }

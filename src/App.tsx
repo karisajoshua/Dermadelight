@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, FlaskConical, Leaf, MapPinned, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
-import { formatPrice, type Product, type Collection } from './catalog';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, FlaskConical, Leaf, MapPinned, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
+import { formatPrice, type Product } from './catalog';
 import { AssetImage, AssetBackground, homeAssets } from './assets';
 import { supabase } from './supabase';
 import { useCatalog } from './useCatalog';
 import Account from './Account';
+import { pageFromPath, pathFromPage, displayPage, FEATURED_IDS, type StorePage } from './routes';
 import { Checkout, Orders, StoreAdmin, StoreDialog, useStoreAccess } from './Commerce';
 
 type Cart = Record<string, number>;
@@ -26,18 +27,61 @@ function ProductArt({ product }: { product: Product }) {
     <AssetImage path={product.image || `products/${product.id}.webp`} alt={product.name} fallback={<div className="bottle-placeholder" aria-hidden="true"><span className="pump"/><div className="bottle-label"><strong>Derma<br/>Delight</strong><small>{product.name}</small></div></div>} />
   </div>;
 }
+function StoreHero({ browse }: { browse: () => void }) {
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const changed = () => setReduceMotion(preference.matches);
+    preference.addEventListener('change', changed);
+    return () => preference.removeEventListener('change', changed);
+  }, []);
+  useEffect(() => {
+    if (paused || hover || focus || reduceMotion) return;
+    const timer = window.setTimeout(() => setSlide(i => (i+1)%heroSlides.length), 5600);
+    return () => window.clearTimeout(timer);
+  }, [paused, hover, focus, reduceMotion, slide]);
+  const step = (offset:number) => setSlide(i => (i+offset+heroSlides.length)%heroSlides.length);
+  return <section className="hero reference-hero split-hero" aria-label="Explore Derma Delight"
+    onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true);}}
+    onPointerLeave={()=>setHover(false)}
+    onFocus={()=>setFocus(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocus(false);}}>
+    <div className="hero-copy">
+      <div className="eyebrow">DERMA DELIGHT · SKIN &amp; BEARD CARE</div>
+      <h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1>
+      <p>Premium skincare for healthy, confident and radiant skin for the whole family.</p>
+      <button className="btn primary" onClick={browse}>Shop the Collection <ArrowRight size={17}/></button>
+    </div>
+    <div className="hero-media">
+      <div className="hero-stage" aria-hidden="true">
+        {heroSlides.map((item,i)=><AssetBackground key={item.path} path={item.path}
+          className={`hero-photo hero-photo--${i} ${i===slide?'is-active':''}`}/>)}
+      </div>
+      <div className="hero-controls" role="group" aria-label="Hero slideshow controls">
+        <button type="button" onClick={()=>step(-1)} aria-label="Previous image"><ChevronLeft size={17}/></button>
+        {!reduceMotion && <button type="button" onClick={()=>setPaused(x=>!x)} aria-label={paused?'Play slideshow':'Pause slideshow'}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>}
+        <button type="button" onClick={()=>step(1)} aria-label="Next image"><ChevronRight size={17}/></button>
+        <span className="hero-current" aria-live={paused || focus || reduceMotion ? 'polite' : 'off'}>{heroSlides[slide].label}</span>
+      </div>
+    </div>
+  </section>;
+}
+
 export default function App() {
   const [catalogueVersion, setCatalogueVersion] = useState(0);
   const products = useCatalog(catalogueVersion);
   const access = useStoreAccess();
   const [commerceView, setCommerceView] = useState<'checkout'|'orders'|'admin'|null>(null);
   const [recentOrder, setRecentOrder] = useState<string>();
-  const [heroSlide, setHeroSlide] = useState(0);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cart, setCart] = useState<Cart>(initialCart);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collection, setCollection] = useState<'All' | Collection>('All');
+  const [page, setPage] = useState<StorePage>(()=>pageFromPath(window.location.pathname));
+  const isHome = page==='Home';
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
@@ -62,30 +106,64 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [selected, cartOpen, accountOpen, commerceView]);
-  const visible = useMemo(() => products.filter(p => (collection === 'All' || p.collection === collection) && (p.name + ' ' + p.collection).toLowerCase().includes(search.toLowerCase())), [products, collection, search]);
+  useEffect(()=>{
+    const changed=()=>{setPage(pageFromPath(window.location.pathname));setSearch('');setSearchOpen(false);setMobileOpen(false);};
+    window.addEventListener('popstate',changed);return()=>window.removeEventListener('popstate',changed);
+  },[]);
+  useEffect(()=>{document.title=isHome?'Derma Delight | Skincare & Beard Care in Kenya':`${displayPage(page)} | Derma Delight Kenya`;},[isHome,page]);
+  const visible = useMemo(() => {
+    if(isHome) return FEATURED_IDS.flatMap(id=>products.filter(p=>p.id===id)).slice(0,4);
+    return products.filter(p => (page==='All'||p.collection===page) && (p.name+' '+p.collection).toLowerCase().includes(search.trim().toLowerCase()));
+  },[products,page,isHome,search]);
   const cartItems = products.filter(p => cart[p.id]);
   const cartCount = cartItems.reduce((sum, product) => sum + cart[product.id], 0);
   const subtotal = cartItems.every(p => p.priceKes !== undefined) ? cartItems.reduce((sum,p) => sum + (p.priceKes || 0) * cart[p.id],0) : null;
   const canCheckout = access.open && subtotal !== null && subtotal > 0 && cartItems.length <= 20 && cartItems.every(p => (p.priceKes ?? 0) > 0 && cart[p.id] <= Math.min(20, p.stockQuantity ?? 0));
   const add = (p: Product) => { setCart(prev => ({...prev,[p.id]:Math.min(20,(prev[p.id] || 0)+1)})); setNotice(`${p.name} added to your bag`); window.setTimeout(() => setNotice(''),2600); };
   const adjust = (id: string, change: number) => setCart(prev => { const next = {...prev}; next[id] = Math.max(0,Math.min(20,(next[id] || 0)+change)); if (!next[id]) delete next[id]; return next; });
-  const shop = (filter: 'All' | Collection) => { setCollection(filter); setMobileOpen(false); document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}); };
+  const shop = (next: StorePage, keepSearch=false) => {
+    const path=pathFromPage(next);
+    if (location.pathname!==path || location.hash) history.pushState(null,'',path);
+    setPage(next);setMobileOpen(false);setSelected(null);
+    if(!keepSearch){setSearch('');setSearchOpen(false);}
+    window.scrollTo({top:0,behavior:'instant'});
+  };
+  const openPage=(event:MouseEvent<HTMLAnchorElement>,next:StorePage)=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();shop(next);
+  };
   return <div>
     <div className="announcement"><Truck size={14}/> Derma Delight Kenya <span className="announcement-separator">|</span> Thoughtful care for the whole family <span className="announcement-separator">|</span> Science for Radiant Skin</div>
-    <header className="header"><a href="#top" className="brand" aria-label="Derma Delight home"><AssetImage path="branding/logo.webp" alt="Derma Delight — Science for Radiant Skin" className="brand-logo" fallback={<><span className="brand-mark">DD<span className="brand-leaf">✦</span></span><span>DERMA DELIGHT<small>SCIENCE FOR RADIANT SKIN</small></span></>} /></a>
-      <nav className={mobileOpen ? 'nav open' : 'nav'} aria-label="Main navigation"><a href="#top" onClick={() => setMobileOpen(false)}>Home</a><button onClick={() => shop('All')}>Shop</button><button onClick={() => shop('Adults')}>Adults</button><button onClick={() => shop('Kids')}>Kids</button><button onClick={() => shop('Beard Care')}>Beard Care</button><a href="#story" onClick={() => setMobileOpen(false)}>About Us</a><a href="#contact" onClick={() => setMobileOpen(false)}>Contact</a></nav>
-      <div className="header-actions"><button aria-label="Search products" onClick={() => { setSearchOpen(v=>!v); shop('All'); }}><Search size={21}/></button><button aria-label={supabase ? "Customer account" : "Customer account coming soon"} title={supabase ? "Your account" : "Accounts coming soon"} disabled={!supabase} onClick={() => setAccountOpen(true)}><UserRound size={21}/></button><button className="bag-button" aria-label={`Shopping bag, ${cartCount} items`} onClick={() => setCartOpen(true)}><ShoppingBag size={21}/>{cartCount>0 && <span className="count">{cartCount}</span>}</button><button className="mobile-toggle" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen(v=>!v)}>{mobileOpen ? <X/> : <Menu/>}</button></div>
+    <header className="header"><a href="/" onClick={event=>openPage(event,'Home')} className="brand" aria-label="Derma Delight home"><AssetImage path="branding/logo.webp" alt="Derma Delight — Science for Radiant Skin" className="brand-logo" fallback={<><span className="brand-mark">DD<span className="brand-leaf">✦</span></span><span>DERMA DELIGHT<small>SCIENCE FOR RADIANT SKIN</small></span></>} /></a>
+      <nav className={mobileOpen ? 'nav open' : 'nav'} aria-label="Main navigation">{(['Home','All','Adults','Kids','Beard Care'] as StorePage[]).map(item=><a key={item} href={pathFromPage(item)} aria-current={page===item?'page':undefined} onClick={event=>openPage(event,item)}>{item==='All'?'Shop':item}</a>)}<a href="/#story" onClick={()=>setMobileOpen(false)}>About Us</a><a href="#contact" onClick={()=>setMobileOpen(false)}>Contact</a></nav>
+      <div className="header-actions"><button aria-label="Search products" onClick={() => { setSearchOpen(true); shop('All',true); }}><Search size={21}/></button><button aria-label={supabase ? "Customer account" : "Customer account coming soon"} title={supabase ? "Your account" : "Accounts coming soon"} disabled={!supabase} onClick={() => setAccountOpen(true)}><UserRound size={21}/></button><button className="bag-button" aria-label={`Shopping bag, ${cartCount} items`} onClick={() => setCartOpen(true)}><ShoppingBag size={21}/>{cartCount>0 && <span className="count">{cartCount}</span>}</button><button className="mobile-toggle" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen(v=>!v)}>{mobileOpen ? <X/> : <Menu/>}</button></div>
     </header>
     {searchOpen && <div className="searchbar"><label htmlFor="product-search">Find your delight</label><input id="product-search" autoFocus placeholder="Search facial care, kids, beard care..." value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>{setSearch('');setSearchOpen(false)}} aria-label="Close search"><X size={18}/></button></div>}
     <main id="top">
-      <section className="hero reference-hero"><AssetBackground key={heroSlide} className="hero-photo" path={heroSlides[heroSlide].path} /><div className="hero-copy"><div className="eyebrow">DERMA DELIGHT · SKIN & BEARD CARE</div><h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1><p>Premium skincare for healthy, confident and radiant skin for the whole family.</p><button className="btn primary" onClick={()=>shop('All')}>Shop the Collection <ArrowRight size={17}/></button><div className="hero-slides" role="group" aria-label="Homepage images">{heroSlides.map((slide, index) => <button key={slide.path} type="button" aria-label={slide.label} aria-pressed={heroSlide === index} onClick={() => setHeroSlide(index)}>{index + 1}</button>)}</div></div></section>
-      <section className="collections reference-collections" id="collections"><div className="collection-grid"><article className="collection-card adults"><AssetBackground className="collection-photo" path={homeAssets.adults} /><div className="collection-copy"><h3>Adults<br/>Skincare</h3><p>Nourish · Hydrate · Care</p><button onClick={()=>shop('Adults')}>Shop Adults <ArrowRight size={17}/></button></div></article><article className="collection-card kids"><AssetBackground className="collection-photo" path={homeAssets.kids} /><div className="collection-copy"><h3>Kids<br/>Skincare</h3><p>Gentle · Everyday · Joyful</p><button onClick={()=>shop('Kids')}>Shop Kids <ArrowRight size={17}/></button></div></article><article className="collection-card beard"><AssetBackground className="collection-photo" path={homeAssets.beard} /><div className="collection-copy"><h3>Beard<br/>Care</h3><p>Cleanse · Condition · Style</p><button onClick={()=>shop('Beard Care')}>Shop Beard Care <ArrowRight size={17}/></button></div></article></div></section>
+      {isHome && <><StoreHero browse={()=>shop('All')}/>
+      <section className="collections reference-collections" id="collections" aria-label="Shop by collection">
+        <div className="collection-grid">{([
+          ['Adults','adults',homeAssets.adults,'Adults Skincare'],
+          ['Kids','kids',homeAssets.kids,'Kids Skincare'],
+          ['Beard Care','beard',homeAssets.beard,'Beard Care'],
+        ] as const).map(([group,style,image,title])=><article key={group} className={`collection-card ${style}`}>
+          <div className="collection-copy"><h3>{title}</h3>
+            <a className="collection-link" href={pathFromPage(group)} onClick={event=>openPage(event,group)}>Shop collection <ArrowRight size={14}/></a>
+          </div>
+          <AssetBackground className="collection-photo" path={image}/>
+        </article>)}</div>
+      </section>
       <section className="values reference-values"><div><Leaf/><div><h3>Thoughtful Quality</h3><p>Carefully considered everyday essentials</p></div></div><div><ShieldCheck/><div><h3>For the Family</h3><p>Dedicated care for adults and kids</p></div></div><div><FlaskConical/><div><h3>Science-Inspired</h3><p>Developed with licensed manufacturers</p></div></div><div><MapPinned/><div><h3>Proudly Kenyan</h3><p>Rooted in Ruiru, Kenya</p></div></div></section>
       <section className="story reference-story" id="story"><AssetBackground className="story-art" path={homeAssets.story} label="Derma Delight skincare collection"><span className="story-image-caption">DERMA DELIGHT · EVERYDAY CARE</span></AssetBackground><div className="story-content"><span className="eyebrow">GET TO KNOW US</span><h2>Our <em>Story</em></h2><p>Derma Delight brings together thoughtful skincare and everyday care. Our range is designed around the routines of adults, kids and the modern bearded man.</p><p>We work with licensed manufacturers to develop our products for the Kenyan market.</p><a href="mailto:info@dermadelight.co.ke" className="btn primary">Learn More <ArrowRight size={16}/></a></div></section>
-      <section className="section products-section" id="shop"><div className="section-intro"><span className="eyebrow">EXPLORE OUR COLLECTION</span><h2>Featured <em>Products</em></h2><p>Explore our everyday essentials. Final product imagery and prices will be added before launch.</p></div><div className="filters" role="group" aria-label="Filter products">{(['All','Adults','Kids','Beard Care'] as const).map(item=><button key={item} className={collection===item?'active':''} onClick={()=>setCollection(item)}>{item === 'All' ? 'Shop All' : item}</button>)}</div><div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><button className="product-image-button" onClick={()=>setSelected(p)} aria-label={`View ${p.name}`}><ProductArt product={p}/></button><div className="product-details"><span className="product-category">{p.collection} Collection</span><button className="product-title" onClick={()=>setSelected(p)}>{p.name}</button><span className="product-size">{p.size}</span><div className="product-bottom"><span className="price">{formatPrice(p.priceKes)}</span><button className="add-button" onClick={()=>add(p)} aria-label={`Add ${p.name} to bag`}><Plus size={20}/></button></div></div></article>)}</div>{visible.length===0 && <p className="empty">No products match your search.</p>}</section>
+      </>}
+      <section className="section products-section" id="shop"><div className="section-intro"><span className="eyebrow">DERMA DELIGHT COLLECTIONS</span>
+        {isHome?<h2>Featured <em>Products</em></h2>:<h1>{displayPage(page)}</h1>}
+      </div>{!isHome && <nav className="filters" aria-label="Collections">{(['All','Adults','Kids','Beard Care'] as const).map(item=><a key={item} className={page===item?'active':''} aria-current={page===item?'page':undefined} href={pathFromPage(item)} onClick={event=>openPage(event,item)}>{displayPage(item)}</a>)}</nav>}<div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><button className="product-image-button" onClick={()=>setSelected(p)} aria-label={`View ${p.name}`}><ProductArt product={p}/></button><div className="product-details"><span className="product-category">{p.collection} Collection</span><button className="product-title" onClick={()=>setSelected(p)}>{p.name}</button><span className="product-size">{p.size}</span><div className="product-bottom"><span className="price">{formatPrice(p.priceKes)}</span><button className="add-button" onClick={()=>add(p)} aria-label={`Add ${p.name} to bag`}><Plus size={20}/></button></div></div></article>)}</div>{visible.length===0 && <p className="empty">No products match your search.</p>}{isHome && <div className="featured-all"><a href="/shop" className="btn primary" onClick={event=>openPage(event,'All')}>Shop all products <ArrowRight size={17}/></a></div>}</section>
+      {isHome && <>
       <section className="closing"><span className="eyebrow">DERMA DELIGHT</span><h2>Every day deserves<br/><em>a little delight.</em></h2><button className="btn light" onClick={()=>shop('All')}>Discover Our Products <ArrowRight size={17}/></button></section>
+      </>}
     </main>
-    <footer id="contact"><div className="footer-grid"><div><div className="footer-brand">Derma <em>Delight</em></div><p>Science for Radiant Skin.<br/>Thoughtful everyday care for your family.</p></div><div><h4>Explore</h4><button onClick={()=>shop('All')}>Shop All</button><button onClick={()=>shop('Adults')}>Adults</button><button onClick={()=>shop('Kids')}>Kids</button><button onClick={()=>shop('Beard Care')}>Beard Care</button></div><div><h4>Company</h4><a href="#story">Our Story</a><a href="mailto:info@dermadelight.co.ke">Email Us</a></div><div><h4>Contact</h4><a href="tel:+254720815270">+254 720 815 270</a><a href="mailto:info@dermadelight.co.ke">info@dermadelight.co.ke</a><span>Ruiru, Kenya</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Derma Delight. All rights reserved.</span><span>{access.open ? 'Kenya orders · Pickup or delivery quote' : 'Pre-launch preview · Checkout unavailable'}</span></div></footer>
+    <footer id="contact"><div className="footer-grid"><div><div className="footer-brand">Derma <em>Delight</em></div><p>Science for Radiant Skin.<br/>Thoughtful everyday care for your family.</p></div><div><h4>Explore</h4><button onClick={()=>shop('All')}>Shop All</button><button onClick={()=>shop('Adults')}>Adults</button><button onClick={()=>shop('Kids')}>Kids</button><button onClick={()=>shop('Beard Care')}>Beard Care</button></div><div><h4>Company</h4><a href="/#story">Our Story</a><a href="mailto:info@dermadelight.co.ke">Email Us</a></div><div><h4>Contact</h4><a href="tel:+254720815270">+254 720 815 270</a><a href="mailto:info@dermadelight.co.ke">info@dermadelight.co.ke</a><span>Ruiru, Kenya</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Derma Delight. All rights reserved.</span><span>{access.open ? 'Kenya orders · Pickup or delivery quote' : 'Pre-launch preview · Checkout unavailable'}</span></div></footer>
     {accountOpen && <Account close={() => setAccountOpen(false)} orders={() => {setAccountOpen(false);setRecentOrder(undefined);setCommerceView('orders');}}
       admin={access.admin ? () => {setAccountOpen(false);setCommerceView('admin');} : undefined}/>}
     {commerceView==='checkout' && access.user && canCheckout && subtotal!==null && <Checkout cart={cart} products={cartItems} subtotal={subtotal}
