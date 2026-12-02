@@ -1,24 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, FlaskConical, Leaf, MapPinned, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
-import { products, formatPrice, type Product, type Collection } from './catalog';
+import { formatPrice, type Product, type Collection } from './catalog';
+import { AssetImage, AssetBackground, homeAssets } from './assets';
+import { supabase } from './supabase';
+import { useCatalog } from './useCatalog';
+import Account from './Account';
 
 type Cart = Record<string, number>;
 const CART_KEY = 'dermadelight-cart-v1';
 function initialCart(): Cart {
   try {
     const value = JSON.parse(localStorage.getItem(CART_KEY) || '{}') as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(value).filter(([id,qty]) => products.some(p => p.id === id) && typeof qty === 'number' && Number.isInteger(qty) && qty > 0 && qty <= 99)) as Cart;
+    return Object.fromEntries(Object.entries(value).filter(([id,qty]) => /^[a-z0-9-]+$/.test(id) && typeof qty === 'number' && Number.isInteger(qty) && qty > 0 && qty <= 99)) as Cart;
   } catch { return {}; }
 }
 function ProductArt({ product }: { product: Product }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [product.image]);
   return <div className={`product-art ${product.collection === 'Kids' ? 'kids-art' : product.collection === 'Beard Care' ? 'beard-art' : ''}`}>
-    {product.image && !failed ? <img src={product.image} alt={product.name} loading="lazy" onError={() => setFailed(true)} /> : <div className="bottle-placeholder" aria-hidden="true"><span className="pump"/><div className="bottle-label"><strong>Derma<br/>Delight</strong><small>{product.name}</small></div></div>}
+    <AssetImage path={product.image || `products/${product.id}.webp`} alt={product.name} fallback={<div className="bottle-placeholder" aria-hidden="true"><span className="pump"/><div className="bottle-label"><strong>Derma<br/>Delight</strong><small>{product.name}</small></div></div>} />
   </div>;
 }
 export default function App() {
-  const [logoFailed, setLogoFailed] = useState(false);
+  const products = useCatalog();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [cart, setCart] = useState<Cart>(initialCart);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -27,30 +30,50 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
   const [notice, setNotice] = useState('');
-  useEffect(() => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }, [cart]);
+  useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* Bag remains usable when browser storage is unavailable. */ } }, [cart]);
+  useEffect(() => {
+    if (!selected && !cartOpen && !accountOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const dialog = document.querySelector<HTMLElement>('[role=dialog]');
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input, a[href]') || []);
+    focusables()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setSelected(null); setCartOpen(false); setAccountOpen(false); }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
+  }, [selected, cartOpen, accountOpen]);
   const visible = useMemo(() => products.filter(p => (collection === 'All' || p.collection === collection) && (p.name + ' ' + p.collection).toLowerCase().includes(search.toLowerCase())), [collection, search]);
-  const cartCount = Object.values(cart).reduce((a,b) => a+b,0);
   const cartItems = products.filter(p => cart[p.id]);
+  const cartCount = cartItems.reduce((sum, product) => sum + cart[product.id], 0);
   const subtotal = cartItems.every(p => p.priceKes !== undefined) ? cartItems.reduce((sum,p) => sum + (p.priceKes || 0) * cart[p.id],0) : null;
   const add = (p: Product) => { setCart(prev => ({...prev,[p.id]:Math.min(99,(prev[p.id] || 0)+1)})); setNotice(`${p.name} added to your bag`); window.setTimeout(() => setNotice(''),2600); };
   const adjust = (id: string, change: number) => setCart(prev => { const next = {...prev}; next[id] = Math.max(0,Math.min(99,(next[id] || 0)+change)); if (!next[id]) delete next[id]; return next; });
   const shop = (filter: 'All' | Collection) => { setCollection(filter); setMobileOpen(false); document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}); };
   return <div>
     <div className="announcement"><Truck size={14}/> Derma Delight Kenya <span className="announcement-separator">|</span> Thoughtful care for the whole family <span className="announcement-separator">|</span> Science for Radiant Skin</div>
-    <header className="header"><a href="#top" className="brand" aria-label="Derma Delight home">{!logoFailed ? <img src="/images/branding/logo.webp" alt="Derma Delight — Science for Radiant Skin" style={{maxHeight:60,maxWidth:220,objectFit:"contain"}} onError={()=>setLogoFailed(true)}/> : <><span className="brand-mark">DD<span className="brand-leaf">✦</span></span><span>DERMA DELIGHT<small>SCIENCE FOR RADIANT SKIN</small></span></>}</a>
+    <header className="header"><a href="#top" className="brand" aria-label="Derma Delight home"><AssetImage path="branding/logo.webp" alt="Derma Delight — Science for Radiant Skin" className="brand-logo" fallback={<><span className="brand-mark">DD<span className="brand-leaf">✦</span></span><span>DERMA DELIGHT<small>SCIENCE FOR RADIANT SKIN</small></span></>} /></a>
       <nav className={mobileOpen ? 'nav open' : 'nav'} aria-label="Main navigation"><a href="#top" onClick={() => setMobileOpen(false)}>Home</a><button onClick={() => shop('All')}>Shop</button><button onClick={() => shop('Adults')}>Adults</button><button onClick={() => shop('Kids')}>Kids</button><button onClick={() => shop('Beard Care')}>Beard Care</button><a href="#story" onClick={() => setMobileOpen(false)}>About Us</a><a href="#contact" onClick={() => setMobileOpen(false)}>Contact</a></nav>
-      <div className="header-actions"><button aria-label="Search products" onClick={() => { setSearchOpen(v=>!v); shop('All'); }}><Search size={21}/></button><button aria-label="Customer account coming soon" title="Accounts coming soon" disabled><UserRound size={21}/></button><button className="bag-button" aria-label={`Shopping bag, ${cartCount} items`} onClick={() => setCartOpen(true)}><ShoppingBag size={21}/>{cartCount>0 && <span className="count">{cartCount}</span>}</button><button className="mobile-toggle" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen(v=>!v)}>{mobileOpen ? <X/> : <Menu/>}</button></div>
+      <div className="header-actions"><button aria-label="Search products" onClick={() => { setSearchOpen(v=>!v); shop('All'); }}><Search size={21}/></button><button aria-label={supabase ? "Customer account" : "Customer account coming soon"} title={supabase ? "Your account" : "Accounts coming soon"} disabled={!supabase} onClick={() => setAccountOpen(true)}><UserRound size={21}/></button><button className="bag-button" aria-label={`Shopping bag, ${cartCount} items`} onClick={() => setCartOpen(true)}><ShoppingBag size={21}/>{cartCount>0 && <span className="count">{cartCount}</span>}</button><button className="mobile-toggle" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen(v=>!v)}>{mobileOpen ? <X/> : <Menu/>}</button></div>
     </header>
     {searchOpen && <div className="searchbar"><label htmlFor="product-search">Find your delight</label><input id="product-search" autoFocus placeholder="Search facial care, kids, beard care..." value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>{setSearch('');setSearchOpen(false)}} aria-label="Close search"><X size={18}/></button></div>}
     <main id="top">
-      <section className="hero reference-hero"><div className="hero-photo" aria-hidden="true"/><div className="hero-copy"><div className="eyebrow">DERMA DELIGHT · SKIN & BEARD CARE</div><h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1><p>Premium skincare for healthy, confident and radiant skin for the whole family.</p><button className="btn primary" onClick={()=>shop('All')}>Shop the Collection <ArrowRight size={17}/></button></div></section>
-      <section className="collections reference-collections" id="collections"><div className="collection-grid"><article className="collection-card adults"><div className="collection-copy"><h3>Adults<br/>Skincare</h3><p>Nourish · Hydrate · Care</p><button onClick={()=>shop('Adults')}>Shop Adults <ArrowRight size={17}/></button></div></article><article className="collection-card kids"><div className="collection-copy"><h3>Kids<br/>Skincare</h3><p>Gentle · Everyday · Joyful</p><button onClick={()=>shop('Kids')}>Shop Kids <ArrowRight size={17}/></button></div></article><article className="collection-card beard"><div className="collection-copy"><h3>Beard<br/>Care</h3><p>Cleanse · Condition · Style</p><button onClick={()=>shop('Beard Care')}>Shop Beard Care <ArrowRight size={17}/></button></div></article></div></section>
+      <section className="hero reference-hero"><AssetBackground className="hero-photo" path={homeAssets.hero} /><div className="hero-copy"><div className="eyebrow">DERMA DELIGHT · SKIN & BEARD CARE</div><h1>Everyday Care.<br/>Extraordinary<br/><em>Delight.</em></h1><p>Premium skincare for healthy, confident and radiant skin for the whole family.</p><button className="btn primary" onClick={()=>shop('All')}>Shop the Collection <ArrowRight size={17}/></button></div></section>
+      <section className="collections reference-collections" id="collections"><div className="collection-grid"><article className="collection-card adults"><AssetBackground className="collection-photo" path={homeAssets.adults} /><div className="collection-copy"><h3>Adults<br/>Skincare</h3><p>Nourish · Hydrate · Care</p><button onClick={()=>shop('Adults')}>Shop Adults <ArrowRight size={17}/></button></div></article><article className="collection-card kids"><AssetBackground className="collection-photo" path={homeAssets.kids} /><div className="collection-copy"><h3>Kids<br/>Skincare</h3><p>Gentle · Everyday · Joyful</p><button onClick={()=>shop('Kids')}>Shop Kids <ArrowRight size={17}/></button></div></article><article className="collection-card beard"><AssetBackground className="collection-photo" path={homeAssets.beard} /><div className="collection-copy"><h3>Beard<br/>Care</h3><p>Cleanse · Condition · Style</p><button onClick={()=>shop('Beard Care')}>Shop Beard Care <ArrowRight size={17}/></button></div></article></div></section>
       <section className="values reference-values"><div><Leaf/><div><h3>Thoughtful Quality</h3><p>Carefully considered everyday essentials</p></div></div><div><ShieldCheck/><div><h3>For the Family</h3><p>Dedicated care for adults and kids</p></div></div><div><FlaskConical/><div><h3>Science-Inspired</h3><p>Developed with licensed manufacturers</p></div></div><div><MapPinned/><div><h3>Proudly Kenyan</h3><p>Rooted in Ruiru, Kenya</p></div></div></section>
-      <section className="story reference-story" id="story"><div className="story-art" role="img" aria-label="Derma Delight skincare collection"><span className="story-image-caption">DERMA DELIGHT · EVERYDAY CARE</span></div><div className="story-content"><span className="eyebrow">GET TO KNOW US</span><h2>Our <em>Story</em></h2><p>Derma Delight brings together thoughtful skincare and everyday care. Our range is designed around the routines of adults, kids and the modern bearded man.</p><p>We work with licensed manufacturers to develop our products for the Kenyan market.</p><a href="mailto:info@dermadelight.co.ke" className="btn primary">Learn More <ArrowRight size={16}/></a></div></section>
+      <section className="story reference-story" id="story"><AssetBackground className="story-art" path={homeAssets.story} label="Derma Delight skincare collection"><span className="story-image-caption">DERMA DELIGHT · EVERYDAY CARE</span></AssetBackground><div className="story-content"><span className="eyebrow">GET TO KNOW US</span><h2>Our <em>Story</em></h2><p>Derma Delight brings together thoughtful skincare and everyday care. Our range is designed around the routines of adults, kids and the modern bearded man.</p><p>We work with licensed manufacturers to develop our products for the Kenyan market.</p><a href="mailto:info@dermadelight.co.ke" className="btn primary">Learn More <ArrowRight size={16}/></a></div></section>
       <section className="section products-section" id="shop"><div className="section-intro"><span className="eyebrow">EXPLORE OUR COLLECTION</span><h2>Featured <em>Products</em></h2><p>Explore our everyday essentials. Final product imagery and prices will be added before launch.</p></div><div className="filters" role="group" aria-label="Filter products">{(['All','Adults','Kids','Beard Care'] as const).map(item=><button key={item} className={collection===item?'active':''} onClick={()=>setCollection(item)}>{item === 'All' ? 'Shop All' : item}</button>)}</div><div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><button className="product-image-button" onClick={()=>setSelected(p)} aria-label={`View ${p.name}`}><ProductArt product={p}/></button><div className="product-details"><span className="product-category">{p.collection} Collection</span><button className="product-title" onClick={()=>setSelected(p)}>{p.name}</button><span className="product-size">{p.size}</span><div className="product-bottom"><span className="price">{formatPrice(p.priceKes)}</span><button className="add-button" onClick={()=>add(p)} aria-label={`Add ${p.name} to bag`}><Plus size={20}/></button></div></div></article>)}</div>{visible.length===0 && <p className="empty">No products match your search.</p>}</section>
       <section className="closing"><span className="eyebrow">DERMA DELIGHT</span><h2>Every day deserves<br/><em>a little delight.</em></h2><button className="btn light" onClick={()=>shop('All')}>Discover Our Products <ArrowRight size={17}/></button></section>
     </main>
     <footer id="contact"><div className="footer-grid"><div><div className="footer-brand">Derma <em>Delight</em></div><p>Science for Radiant Skin.<br/>Thoughtful everyday care for your family.</p></div><div><h4>Explore</h4><button onClick={()=>shop('All')}>Shop All</button><button onClick={()=>shop('Adults')}>Adults</button><button onClick={()=>shop('Kids')}>Kids</button><button onClick={()=>shop('Beard Care')}>Beard Care</button></div><div><h4>Company</h4><a href="#story">Our Story</a><a href="mailto:info@dermadelight.co.ke">Email Us</a></div><div><h4>Contact</h4><a href="tel:+254720815270">+254 720 815 270</a><a href="mailto:info@dermadelight.co.ke">info@dermadelight.co.ke</a><span>Ruiru, Kenya</span></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Derma Delight. All rights reserved.</span><span>Pre-launch preview · Checkout unavailable</span></div></footer>
+    {accountOpen && <Account close={() => setAccountOpen(false)} />}
     {notice && <div className="toast" role="status">{notice}</div>}
     {selected && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null)}}><section className="product-modal" role="dialog" aria-modal="true" aria-label={selected.name}><button className="close" onClick={()=>setSelected(null)} aria-label="Close"><X/></button><ProductArt product={selected}/><div><span className="eyebrow">{selected.collection} COLLECTION</span><h2>{selected.name}</h2><p>{selected.size}</p><p>{selected.description}</p><strong>{formatPrice(selected.priceKes)}</strong><button className="btn primary" onClick={()=>{add(selected);setSelected(null);setCartOpen(true)}}>Add to Bag <ShoppingBag size={17}/></button></div></section></div>}
     {cartOpen && <div className="overlay cart-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false)}}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag"><div className="drawer-head"><h2>Your Bag <span>({cartCount})</span></h2><button onClick={()=>setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartItems.length===0 ? <div className="cart-empty"><ShoppingBag size={44}/><p>Your bag is waiting for a little delight.</p><button className="btn primary" onClick={()=>{setCartOpen(false);shop('All')}}>Browse Products</button></div> : <><div className="cart-lines">{cartItems.map(p=><div className="cart-line" key={p.id}><ProductArt product={p}/><div><strong>{p.name}</strong><small>{p.size} · {formatPrice(p.priceKes)}</small><div className="quantity"><button aria-label={`Remove one ${p.name}`} onClick={()=>adjust(p.id,-1)}><Minus size={14}/></button><span>{cart[p.id]}</span><button aria-label={`Add one ${p.name}`} onClick={()=>adjust(p.id,1)}><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><p>Subtotal <strong>{subtotal === null ? 'Pending product prices' : formatPrice(subtotal)}</strong></p><p className="cart-warning">This is a pre-launch preview. Online checkout is not yet available.</p><button className="btn primary" disabled>Checkout Coming Soon</button></div></>}</aside></div>}

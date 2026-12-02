@@ -1,80 +1,74 @@
-# Homepage visual reference and image handoff
+# Derma Delight image upload guide
 
-The approved reference is the generated Derma Delight homepage image in this conversation (family hero, burgundy/gold navigation, three collection banners, benefit strip, Our Story, and featured products).
+Bucket: **dermadelight-assets** (public images; writes restricted to the project dashboard).
 
-## Image files to provide
+The dedicated hosted project is pending account setup. No images have been generated or uploaded as part of this work.
 
-Save each image in the repository at the **exact** path below. The homepage CSS already references the first five files.
+## Upload rules
 
-| Website area | Required file | Recommended crop |
+Open the dedicated project → Storage → dermadelight-assets. Upload **inside** the folders below; do not create an extra `images/` or `public/` folder.
+
+Use lowercase names exactly as listed. PNG is shown because the existing product assets are PNG files. The site checks `.webp`, `.png`, `.jpg`, then `.jpeg` with the same filename stem. Keep only one version of each image to avoid accidentally showing an older WebP. Do not merely rename a PNG file to `.webp`; keep its actual format. No deployment is needed when adding or replacing images at an existing path.
+
+Each file must be under 10 MB. Transparent or plain studio backgrounds suit product cards. All images are publicly accessible, so use this bucket for brand imagery only.
+
+## Website sections
+
+| Section | Upload folder | Exact PNG filename | Suggested dimensions/crop |
+| --- | --- | --- | --- |
+| Header logo | `branding/` | `logo.png` | Transparent logo; preserve proportions |
+| Homepage hero | `home/` | `hero-family.png` | 1920×900, subjects toward right, clear space left |
+| Adults collection | `home/` | `category-adults.png` | 900×520, model left, clear space right |
+| Kids collection | `home/` | `category-kids.png` | 900×520, model left, clear space right |
+| Beard Care collection | `home/` | `category-beard.png` | 900×520, model left, clear space right |
+| Our Story | `home/` | `story-products.png` | 1200×700, product arrangement |
+
+## Product cards, product details and shopping bag
+
+One product image is shared by all three views. Square images of 1200×1200 or larger work well.
+
+| Product | Upload folder | Exact PNG filename |
 | --- | --- | --- |
-| Hero: woman, child, bearded man, product arrangement | `public/images/home/hero-family.webp` | 1920×900 landscape; subjects predominantly on right, clear text-safe left |
-| Adults category | `public/images/home/category-adults.webp` | 900×520; adult model on left, text-safe right |
-| Kids category | `public/images/home/category-kids.webp` | 900×520; child model on left, text-safe right |
-| Beard Care category | `public/images/home/category-beard.webp` | 900×520; bearded model on left, text-safe right |
-| Our Story product arrangement | `public/images/home/story-products.webp` | 1200×700; products centred/left |
+| Gentle Facial Cleanser | `products/adults/facial-care/` | `gentle-facial-cleanser.png` |
+| Hydrating Facial Toner | `products/adults/facial-care/` | `hydrating-facial-toner.png` |
+| Vitamin C Serum | `products/adults/facial-care/` | `vitamin-c-serum.png` |
+| Hyaluronic Acid Serum | `products/adults/facial-care/` | `hyaluronic-acid-serum.png` |
+| Niacinamide Serum | `products/adults/facial-care/` | `niacinamide-serum.png` |
+| Retinol Night Serum | `products/adults/facial-care/` | `retinol-night-serum.png` |
+| Daily Facial Moisturiser | `products/adults/facial-care/` | `daily-facial-moisturiser.png` |
+| Nourishing Night Cream | `products/adults/facial-care/` | `nourishing-night-cream.png` |
+| Facial Exfoliating Scrub | `products/adults/facial-care/` | `facial-exfoliating-scrub.png` |
+| Sunscreen SPF 50 | `products/adults/facial-care/` | `sunscreen-spf50.png` |
+| Purifying Clay Mask | `products/adults/facial-care/` | `purifying-clay-mask.png` |
+| Hydrating Eye Cream | `products/adults/facial-care/` | `hydrating-eye-cream.png` |
+| Micellar Cleansing Water | `products/adults/facial-care/` | `micellar-cleansing-water.png` |
+| Nourishing Facial Oil | `products/adults/facial-care/` | `nourishing-facial-oil.png` |
+| Moisturising Lip Balm | `products/adults/facial-care/` | `moisturising-lip-balm.png` |
+| Kids Body Lotion | `products/kids/` | `kids-lotion.png` |
+| Kids Hair Shampoo | `products/kids/` | `kids-shampoo.png` |
+| Kids Body Cream | `products/kids/` | `kids-cream.png` |
+| Nourishing Beard Oil | `products/beard-care/` | `beard-oil.png` |
+| Beard Wash | `products/beard-care/` | `beard-wash.png` |
+| Beard Balm | `products/beard-care/` | `beard-balm.png` |
+| Beard Moisturiser | `products/beard-care/` | `beard-moisturiser.png` |
 
-The site uses background colours if these files are absent. Add the files before final visual review.
+## Required folders
 
-## Individual product images
+- `branding/`
+- `home/`
+- `products/adults/facial-care/`
+- `products/adults/body-care/`
+- `products/kids/`
+- `products/beard-care/`
 
-Upload WebP files to the exact paths below. Product cards, details and cart automatically use them, with placeholders on missing images.
+`products/adults/body-care/` is reserved: this repository currently has no adult body-care products or image slots. No extra products have been invented. Create each folder using **New folder** in the Storage dashboard; prefixes are virtual and empty folders may be represented by dashboard placeholders.
 
-### Adults facial care
+## Public URL format
 
-Folder: `public/images/products/adults/facial-care/`
+`https://<project-ref>.supabase.co/storage/v1/object/public/dermadelight-assets/<folder>/<filename>`
 
-- `gentle-facial-cleanser.webp` — Gentle Facial Cleanser, 150 ml
-- `hydrating-facial-toner.webp` — Hydrating Facial Toner, 150 ml
-- `vitamin-c-serum.webp` — Vitamin C Serum, 30 ml
-- `hyaluronic-acid-serum.webp` — Hyaluronic Acid Serum, 30 ml
-- `niacinamide-serum.webp` — Niacinamide Serum, 30 ml
-- `retinol-night-serum.webp` — Retinol Night Serum, 30 ml
-- `daily-facial-moisturiser.webp` — Daily Facial Moisturiser, 50 g
-- `nourishing-night-cream.webp` — Nourishing Night Cream, 50 g
-- `facial-exfoliating-scrub.webp` — Facial Exfoliating Scrub, 100 g
-- `sunscreen-spf50.webp` — Sunscreen SPF 50, 50 ml
-- `purifying-clay-mask.webp` — Purifying Clay Mask, 100 g
-- `hydrating-eye-cream.webp` — Hydrating Eye Cream, 15 g
-- `micellar-cleansing-water.webp` — Micellar Cleansing Water, 200 ml
-- `nourishing-facial-oil.webp` — Nourishing Facial Oil, 30 ml
-- `moisturising-lip-balm.webp` — Moisturising Lip Balm, 10 g
+The storefront automatically constructs these URLs from its configured project URL. Keep the existing filename stems even if the final product display names change. After replacing an image, allow for CDN caching and refresh the page. Missing assets retain the existing brand colours and product placeholders.
 
-### Kids
+## Content still requiring approval
 
-Folder: `public/images/products/kids/`
-
-- `kids-lotion.webp`
-- `kids-shampoo.webp`
-- `kids-cream.webp`
-
-### Beard care
-
-Folder: `public/images/products/beard-care/`
-
-- `beard-oil.webp`
-- `beard-wash.webp`
-- `beard-balm.webp`
-- `beard-moisturiser.webp`
-
-### Branding
-
-Upload official logo to `public/images/branding/logo.webp`. A text logo remains as fallback.
-
-Catalogue sizes follow the agreed proposal, not the generated mockup labels. Reconcile eye cream, micellar water and lip balm sizes before publishing. All formulations, claims and trademark markings require approval.
-
-## Image-generation guidance
-
-- Create clean photographic images, without embedded website UI, buttons or overlaid headlines.
-- Leave clear negative space where the HTML text is placed.
-- Use the approved official Derma Delight logo/packaging art in post-production; AI-generated logo approximations should not be used as final brand assets.
-- Hero should show an adult woman, a child and a bearded adult man; use suitable commercial-model permissions.
-- Brand palette: burgundy `#790E2A`, gold `#C99231`, cream `#FFF9F1`; Kids accent soft pink; Beard Care deep brown.
-- Export optimised WebP at 80–88% quality. Keep originals for future crops.
-- Avoid unverified claims (e.g., dermatologically tested, specific ingredients, medical benefits, guaranteed beard growth, free delivery thresholds) unless approved and documented.
-
-## Current implementation
-
-The page now follows the visual reference's section order and approximate layout. It is not a pixel-perfect match until actual assets are uploaded, a browser build is checked, and spacing is refined against screenshots at desktop and mobile widths.
-
-**No real product prices or checkout are enabled.** The prices shown in the concept artwork are illustrative, not approved commercial prices.
+The repository catalogue remains provisional. Confirm prices, sizes, descriptions and final product labels (including Kids Body Cream versus the generated hair-cream label, and Beard Moisturiser versus conditioner spray) before commercial launch. This integration preserves the existing catalogue and disabled checkout.

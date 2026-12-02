@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assetUrl, imageCandidates } from '../src/asset-url.ts';
+
+test('assets use only the configured project and dedicated public bucket', () => {
+  assert.equal(assetUrl('/images/products/kids/kids-lotion.webp', 'https://example.supabase.co/'),
+    'https://example.supabase.co/storage/v1/object/public/dermadelight-assets/products/kids/kids-lotion.webp');
+  assert.equal(assetUrl('home/hero-family.webp'), '/images/home/hero-family.webp');
+  assert.equal(assetUrl('home/file name.webp', 'https://example.supabase.co'),
+    'https://example.supabase.co/storage/v1/object/public/dermadelight-assets/home/file%20name.webp');
+});
+
+test('traversal paths and insecure remote project URLs are rejected', () => {
+  assert.throws(() => assetUrl('../branding/logo.webp'));
+  assert.throws(() => assetUrl('branding/logo.webp', 'http://example.supabase.co'));
+});
+
+test('manual PNG and JPEG uploads work with the same filename stem', () => {
+  assert.deepEqual(imageCandidates('branding/logo.webp', 'https://example.supabase.co').map(value => value.split('/').pop()),
+    ['logo.webp', 'logo.png', 'logo.jpg', 'logo.jpeg']);
+});

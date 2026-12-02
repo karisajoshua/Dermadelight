@@ -1,1 +1,3 @@
-Upload matching WebP assets here. See [IMAGE_ASSETS.md](https://github.com/karisajoshua/Dermadelight/blob/main/IMAGE_ASSETS.md) for exact filenames.
+# Manual image uploads
+
+The production image source is Supabase Storage, bucket `dermadelight-assets`. See the repository root `IMAGE_ASSETS.md` for exact paths and filenames. Local images are a development fallback only.
