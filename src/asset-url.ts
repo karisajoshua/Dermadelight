@@ -15,6 +15,7 @@ export function assetUrl(path: string, projectUrl = ''): string {
 
 // Bundled assets are served from this build even when Supabase is configured.
 const bundledWebp = new Set([
+  'branding/logo.webp',
   'products/adults/facial-care/facial-exfoliating-scrub.webp',
   'products/adults/facial-care/micellar-cleansing-water.webp',
   'products/adults/facial-care/sunscreen-spf50.webp',

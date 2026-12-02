@@ -16,8 +16,8 @@ test('traversal paths and insecure remote project URLs are rejected', () => {
 });
 
 test('manual PNG and JPEG uploads work with the same filename stem', () => {
-  assert.deepEqual(imageCandidates('branding/logo.webp', 'https://example.supabase.co').map(value => value.split('/').pop()),
-    ['logo.webp', 'logo.png', 'logo.jpg', 'logo.jpeg']);
+  assert.deepEqual(imageCandidates('branding/secondary-logo.webp', 'https://example.supabase.co').map(value => value.split('/').pop()),
+    ['secondary-logo.webp', 'secondary-logo.png', 'secondary-logo.jpg', 'secondary-logo.jpeg']);
 });
 
 
@@ -37,4 +37,9 @@ test('packaging-aligned labels match the individual kids images and use local UR
   assert.equal(kids?.size, '250 g');
   assert.deepEqual(imageCandidates(kids?.image ?? '', 'https://example.supabase.co'),
     ['/images/products/kids/kids-nourishing-hair-cream.webp']);
+});
+
+
+test('approved header logo loads directly from the site when Supabase is configured', () => {
+  assert.deepEqual(imageCandidates('branding/logo.webp', 'https://example.supabase.co'), ['/images/branding/logo.webp']);
 });
