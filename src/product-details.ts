@@ -36,7 +36,7 @@ export const productDetails: Record<string, readonly [summary: string, routine: 
     "Exfoliation"
   ],
   "sunscreen-spf50": [
-    "A facial sunscreen.",
+    "A facial sunscreen for the sun-protection step of a daytime routine.",
     "Sun protection"
   ],
   "purifying-clay-mask": [
