@@ -7,7 +7,7 @@ import { useCatalog } from './useCatalog';
 import Account from './Account';
 import About from './About';
 import CheckoutPreview from './CheckoutPreview';
-import { productDetails } from './product-details';
+import { productDetails, productRoutine } from './product-details';
 import { pageFromPath, pathFromPage, displayPage, FEATURED_IDS, type StorePage } from './routes';
 import { Checkout, Orders, StoreAdmin, StoreDialog, useStoreAccess } from './Commerce';
 
@@ -184,9 +184,8 @@ export default function App() {
           <strong className="product-detail-price">{formatPrice(selected.priceKes)}</strong>
           <button className="btn primary" onClick={()=>{add(selected);setSelected(null);setCartOpen(true)}}>Add to Bag <ShoppingBag size={17}/></button>
           <div className="product-accordions">
-            <details><summary>Ingredients</summary><p>The full ingredient list is not yet verified for this listing. Check the label on the pack or <a href="mailto:info@dermadelight.co.ke">ask Derma Delight</a> before use if you need to check an ingredient or allergen.</p></details>
-            <details><summary>How to use</summary><p>Follow the directions on the pack for where, how and how often to use this product. {selected.collection==='Kids'?'Check the manufacturer’s age guidance before using it on a child.':''}</p></details>
-            <details><summary>Warnings &amp; storage</summary><p>Check the package for any product-specific warnings, storage guidance and expiry details.</p></details>
+            {productRoutine[selected.id] && <details open><summary>Where it fits in your routine</summary><p>{productRoutine[selected.id]}</p></details>}
+            <details><summary>Ingredients &amp; product directions</summary><p>The full ingredient list and exact directions aren’t available online. <a href="/contact">Contact Derma Delight</a> for this product’s ingredients, allergen information, directions or suitability before ordering.</p></details>
           </div>
         </div>
       </section>
