@@ -47,6 +47,18 @@
     {
       "source": "/checkout",
       "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/derma-contact.html"
+    },
+    {
+      "source": "/blog",
+      "destination": "/derma-journal.html"
+    },
+    {
+      "source": "/blog/simple-morning-skincare-routine-kenya",
+      "destination": "/derma-morning-routine.html"
     }
   ]
 }
