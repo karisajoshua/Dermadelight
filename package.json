@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/check-env.mjs && tsc -b && vite build",
+    "build": "node scripts/check-env.mjs && tsc -b && vite build && node scripts/build-editorial.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "check:env": "node scripts/check-env.mjs"
